@@ -30,8 +30,9 @@ jobs:
       # 按编译器内容哈希校验（避免 CI 每次重建 toolchain 时间戳变化导致 ccache 失效）
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: file_macro,locale,time_macros
-      # 限制 ccache 容量上限，避免超出 GitHub 仓库免费 10 GB 缓存总额
-      CCACHE_MAXSIZE: 4G
+      # 缓存上限设为 8G：实测 4G 会在一次编译中被塞满并触发数百次淘汰（命中率仅 43%）
+      # 注意 GitHub 仓库缓存总额度为 10 GB，8G + dl 需留足余量；如 dl 很大请下调到 7G
+      CCACHE_MAXSIZE: 8G
 
     steps:
       - name: Checkout config repo
@@ -73,9 +74,10 @@ jobs:
           path: |
             zwrt/.ccache
             zwrt/dl
-          key: zwrt-ccache-${{ hashFiles('configs/**') }}-${{ github.run_id }}
+          # 不要用 github.run_id：每次运行都是新 key，会把 10 GB 额度迅速占满并挤掉旧缓存
+          # 稳定 key 让后续运行精确命中；需要手动刷新缓存时把 v1 递增即可（如 v2）
+          key: zwrt-ccache-${{ hashFiles('configs/**') }}-v1
           restore-keys: |
-            zwrt-ccache-${{ hashFiles('configs/**') }}-
             zwrt-ccache-
 
       - name: Add custom feeds / plugins (optional)
