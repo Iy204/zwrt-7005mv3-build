@@ -17,7 +17,7 @@ on:
         default: false
   # 如需每周自动同步 fxfall/ZWRT 最新代码并发布，取消下面两行注释：
   schedule:
-    - cron: "22 20 * * *"
+    - cron: "40 18 * * *"
 
 permissions:
   contents: write
@@ -94,6 +94,9 @@ jobs:
           cp -r /tmp/luci-theme-maofan/packages/. package/maofan/
           rm -rf /tmp/luci-theme-maofan
 
+          # 让 fwupdate 默认检测本构建仓库的 Releases，而不是上游 cnjn/immortalwrt
+          printf "config fwupdate 'main'\n\toption auto_check '1'\n\toption repo '%s'\n" "${{ github.repository }}" > package/utils/fwupdate/files/fwupdate.config
+
       - name: Update & install feeds
         working-directory: zwrt
         run: |
@@ -142,6 +145,12 @@ jobs:
         run: |
           mkdir -p release
           find zwrt/bin/targets/zte/zx279133 -maxdepth 1 -type f -exec cp -v {} release/ \;
+          # 镜像名追加 -<DISTRIB_REVISION>.bin 后缀，供 luci-app-fwupdate 识别版本并提供在线升级
+          REV=$(tr -d '\r\n' < zwrt/bin/targets/zte/zx279133/version.buildinfo)
+          for f in release/*-squashfs-sysupgrade.bin; do
+            [ -e "$f" ] || continue
+            mv "$f" "${f%.bin}-${REV}.bin"
+          done
           if [ "${ALL_KMODS}" = "true" ] && [ -d zwrt/bin/targets/zte/zx279133/packages ]; then
             tar -C zwrt/bin/targets/zte/zx279133 -cf - packages | zstd -T0 -9 -o release/zwrt-kmods-packages.tar.zst
           fi
