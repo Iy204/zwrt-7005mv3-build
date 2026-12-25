@@ -87,7 +87,12 @@ jobs:
           # 【方式 B】直接克隆单个第三方插件仓库到 package/custom/：
           # mkdir -p package/custom
           # git clone --depth=1 https://github.com/<owner>/<plugin-repo>.git package/custom/<plugin-repo>
-          true
+
+          # MaoFan（猫点饭）主题与家庭网络仪表盘：按官方说明将 packages/ 下各包并入 package/maofan/
+          git clone --depth=1 https://github.com/huladabang/luci-theme-maofan.git /tmp/luci-theme-maofan
+          mkdir -p package/maofan
+          cp -r /tmp/luci-theme-maofan/packages/. package/maofan/
+          rm -rf /tmp/luci-theme-maofan
 
       - name: Update & install feeds
         working-directory: zwrt
