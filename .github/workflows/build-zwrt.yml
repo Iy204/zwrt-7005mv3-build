@@ -62,6 +62,10 @@ jobs:
           git clone --depth=1 -b next https://github.com/fxfall/ZWRT.git zwrt
           SHA=$(git -C zwrt rev-parse --short HEAD)
           DATE=$(TZ='Asia/Shanghai' date +'%Y%m%d')
+          # 浅克隆缺少 getver.sh 统计提交数所需的历史，REVISION 会退化成 r0-<hash>，
+          # 计数恒为 0，fwupdate 永远只能报「版本号相同但不是同一次构建」，不给升级按钮。
+          # 这里写入 version 文件（getver.sh 优先读取它），用递增的 run_number 作为版本计数。
+          echo "r${{ github.run_number }}-${SHA}" > zwrt/version
           echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
           echo "tag=zwrt-${DATE}-${SHA}" >> "$GITHUB_OUTPUT"
 
